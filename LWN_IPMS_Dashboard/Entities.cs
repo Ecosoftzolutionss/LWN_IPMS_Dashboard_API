@@ -23,6 +23,10 @@
             public bool IsPosted { get; set; }
             public string? PalletNo { get; set; }
             public string? FifoPalletNo { get; set; }
+
+            // ADDED: received quantity of the GRN line (same GRN_LINE.Quantity
+            // column the DFN_BMS project reads). Needed by /stock-check.
+            public decimal Quantity { get; set; }
         }
 
         // Table: GRN_PALLET
@@ -45,6 +49,7 @@
             public DateTime IssueDate { get; set; }
             public string? PalletNo { get; set; }
             public int? GrnPalletId { get; set; }
+            public string? GrnNumber { get; set; }          // was non-nullable (CS8618 warning)
         }
 
         // Table: STORE_MOVEMENT  (GrnPalletId is nullable in the database)

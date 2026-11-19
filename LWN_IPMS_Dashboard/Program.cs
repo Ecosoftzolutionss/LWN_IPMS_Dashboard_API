@@ -1,16 +1,16 @@
-
 using LWN_IPMS_Dashboard;
 using Microsoft.EntityFrameworkCore;
 
 var builder = WebApplication.CreateBuilder(args);
 
-// DbContext - connection string from appsettings.json
+// Database
 builder.Services.AddDbContext<AppDbContext>(options =>
     options.UseSqlServer(
-        builder.Configuration.GetConnectionString("Default")
-    ));
+        builder.Configuration.GetConnectionString("DefaultConnection")
+    )
+);
 
-// CORS - dynamically read allowed origins from appsettings.json
+// CORS
 var allowedOrigins = builder.Configuration
     .GetSection("Cors:AllowedOrigins")
     .Get<string[]>() ?? Array.Empty<string>();
@@ -26,6 +26,7 @@ builder.Services.AddCors(options =>
     });
 });
 
+// Controllers
 builder.Services.AddControllers();
 
 builder.Services.AddEndpointsApiExplorer();
@@ -33,14 +34,15 @@ builder.Services.AddSwaggerGen();
 
 var app = builder.Build();
 
-// Configure the HTTP request pipeline
+// Swagger
 if (app.Environment.IsDevelopment())
 {
     app.UseSwagger();
     app.UseSwaggerUI();
 }
 
-app.UseHttpsRedirection();
+// HTTP local IIS hosting
+app.UseRouting();
 
 app.UseCors("ui");
 
