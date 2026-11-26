@@ -42,7 +42,8 @@ namespace LWN_IPMS_Dashboard.Controllers
             _logger = logger;
         }
 
-        private sealed record PalletBal(int ItemId, int Id, string PalletNo, decimal Quantity);
+        private sealed record PalletBal(
+      int ItemId, int Id, string PalletNo, decimal Quantity, string FifoNo);
 
         private static string GetLevel(decimal stock, ItemMaster i) =>
             stock <= i.DangerLevel ? "Danger" :
@@ -115,16 +116,24 @@ namespace LWN_IPMS_Dashboard.Controllers
                                         p.Id,
                                         p.PalletNo,
                                         OriginalQty = p.Quantity,
+                                        l.FifoPalletNo,
                                         IssuedQty = _db.MaterialIssues
                                             .Where(m => m.GrnPalletId == p.Id)
                                             .Sum(m => (decimal?)m.Quantity) ?? 0m
                                     })
-                                   .ToListAsync();
+                         .ToListAsync();
 
+            // FIFO = oldest FIFO number first (F26100126 < F26100206 < F26110015),
+            // pallets without a FIFO number go last, then pallet id.
+            // (NOT the pallet number: N4IN-01.. is reused by newer GRNs.)
             var pallets = palletRows
-                .Select(x => new PalletBal(x.ItemId, x.Id, x.PalletNo, x.OriginalQty - x.IssuedQty))
+                .Select(x => new PalletBal(x.ItemId, x.Id, x.PalletNo,
+                                           x.OriginalQty - x.IssuedQty,
+                                           x.FifoPalletNo ?? ""))
                 .Where(x => x.Quantity > 0)
-                .OrderBy(x => Num(x.PalletNo))
+                .OrderBy(x => string.IsNullOrEmpty(x.FifoNo))
+                .ThenBy(x => x.FifoNo.Length)
+                .ThenBy(x => x.FifoNo, StringComparer.Ordinal)
                 .ThenBy(x => x.Id)
                 .ToList();
 
